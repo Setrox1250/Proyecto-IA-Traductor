@@ -3,13 +3,21 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { colors, fonts, shadows } from '../theme';
 
-const STAGES = [
+const FULL_STAGES = [
   { icon: 'mic-outline', label: 'Whisper · ASR' },
   { icon: 'language-outline', label: 'MarianMT · ES→EN' },
   { icon: 'volume-high-outline', label: 'XTTS · voz' },
 ];
 
-export default function ProcessingBubble({ elapsedSeconds = 0 }) {
+const CORRECTION_STAGES = [
+  { icon: 'create-outline', label: 'Corrección manual' },
+  { icon: 'language-outline', label: 'MarianMT · ES→EN' },
+  { icon: 'volume-high-outline', label: 'XTTS · voz' },
+];
+
+export default function ProcessingBubble({ elapsedSeconds = 0, mode = 'full' }) {
+  const isCorrection = mode === 'correction';
+  const stages = isCorrection ? CORRECTION_STAGES : FULL_STAGES;
   return (
     <View style={styles.card}>
       <View style={styles.header}>
@@ -17,7 +25,9 @@ export default function ProcessingBubble({ elapsedSeconds = 0 }) {
           <ActivityIndicator size="small" color={colors.primary} />
         </View>
         <View style={styles.headerText}>
-          <Text style={styles.title}>Procesando tu audio…</Text>
+          <Text style={styles.title}>
+            {isCorrection ? 'Regenerando con tu corrección…' : 'Procesando tu audio…'}
+          </Text>
           <Text style={styles.timer}>{Math.floor(elapsedSeconds)} s transcurridos</Text>
         </View>
       </View>
@@ -27,12 +37,13 @@ export default function ProcessingBubble({ elapsedSeconds = 0 }) {
       </View>
 
       <Text style={styles.description}>
-        La transcripción, la traducción y la síntesis se ejecutan en secuencia.
-        La primera petición puede tardar más mientras se cargan los modelos.
+        {isCorrection
+          ? 'Usaremos tu corrección para traducir y sintetizar de nuevo el WAV con el mismo audio de referencia.'
+          : 'La transcripción, la traducción y la síntesis se ejecutan en secuencia. La primera petición puede tardar más mientras se cargan los modelos.'}
       </Text>
 
       <View style={styles.stages}>
-        {STAGES.map((stage) => (
+        {stages.map((stage) => (
           <View key={stage.label} style={styles.stage}>
             <Ionicons name={stage.icon} size={11} color={colors.primary} />
             <Text style={styles.stageText}>{stage.label}</Text>

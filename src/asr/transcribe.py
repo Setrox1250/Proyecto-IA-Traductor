@@ -20,6 +20,7 @@ DEFAULT_MODEL_NAME = "openai/whisper-small"
 DEFAULT_CONFIG_PATH = project_path("configs", "asr.yaml")
 TARGET_SAMPLE_RATE = 16_000
 MIN_AUDIO_RMS = 1e-5
+WHISPER_SEGMENT_SECONDS = 30
 
 
 def load_asr_config(config_path: str | Path = DEFAULT_CONFIG_PATH) -> dict:
@@ -124,18 +125,37 @@ class WhisperTranscriber:
             source_sr=sample_rate,
         )
 
-        inputs = self.processor(
-            audio,
-            sampling_rate=TARGET_SAMPLE_RATE,
-            return_tensors="pt",
-        )
+        # Whisper usa ventanas de 30 s. Sin el modo long-form, el extractor de
+        # características trunca silenciosamente el resto de un audio más largo.
+        # Transformers implementa la decodificación secuencial oficial cuando
+        # recibe todos los mel features y ``return_timestamps=True``.
+        is_long_form = len(audio) > TARGET_SAMPLE_RATE * WHISPER_SEGMENT_SECONDS
+        processor_kwargs = {
+            "sampling_rate": TARGET_SAMPLE_RATE,
+            "return_tensors": "pt",
+        }
+        if is_long_form:
+            processor_kwargs.update(
+                truncation=False,
+                padding="longest",
+                return_attention_mask=True,
+            )
+        inputs = self.processor(audio, **processor_kwargs)
         input_features = inputs.input_features.to(self.device)
 
         with torch.no_grad():
-            predicted_ids = self.model.generate(
-                input_features,
-                forced_decoder_ids=self.forced_decoder_ids,
-            )
+            if is_long_form:
+                predicted_ids = self.model.generate(
+                    input_features,
+                    attention_mask=inputs.attention_mask.to(self.device),
+                    forced_decoder_ids=self.forced_decoder_ids,
+                    return_timestamps=True,
+                )
+            else:
+                predicted_ids = self.model.generate(
+                    input_features,
+                    forced_decoder_ids=self.forced_decoder_ids,
+                )
 
         transcription = self.processor.batch_decode(predicted_ids, skip_special_tokens=True)
         return transcription[0].strip() if transcription else ""

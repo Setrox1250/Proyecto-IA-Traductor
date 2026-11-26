@@ -13,13 +13,20 @@ if [[ ! -x "$PYTHON_BIN" ]]; then
   exit 1
 fi
 
-HOST="${HOST:-0.0.0.0}"
-PORT="${PORT:-8000}"
 ENV_FILE="${ENV_FILE:-$SCRIPT_DIR/.env}"
 
-ARGS=(-m uvicorn app.main:app --host "$HOST" --port "$PORT" --workers 1)
 if [[ -f "$ENV_FILE" ]]; then
-  ARGS+=(--env-file "$ENV_FILE")
+  # Carga las variables antes de construir los argumentos de Uvicorn. Así no
+  # depende de python-dotenv, que solo se requiere al usar --env-file.
+  set -a
+  # shellcheck disable=SC1090
+  source "$ENV_FILE"
+  set +a
 fi
+
+HOST="${HOST:-0.0.0.0}"
+PORT="${PORT:-8000}"
+
+ARGS=(-m uvicorn app.main:app --host "$HOST" --port "$PORT" --workers 1)
 
 exec "$PYTHON_BIN" "${ARGS[@]}"

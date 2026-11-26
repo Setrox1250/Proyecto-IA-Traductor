@@ -46,11 +46,13 @@ const RESULT = {
   id: RESULT_ID,
   status: 'completed',
   transcription_es: 'Se recomienda a los viajeros informarse sobre el clima extremo.',
+  transcription_source: 'asr',
   translation_en: 'Travelers are advised to inform themselves about extreme weather.',
   speaker_similarity: 0.512,
   audio: {
     url: `/api/v1/results/${RESULT_ID}/audio`,
     download_url: `/api/v1/results/${RESULT_ID}/audio?download=1`,
+    mp3_download_url: `/api/v1/results/${RESULT_ID}/audio?download=1&format=mp3`,
     mime_type: 'audio/wav',
     sample_rate: 24000,
     duration_sec: 7.8,
@@ -95,16 +97,28 @@ async function mockApi(page, { translateStatus = 200, translateDelay = 0 } = {})
         },
       });
     }
-    return route.fulfill({ status: 200, json: RESULT });
+    const corrected = route.request().postData()?.includes('transcription_override');
+    return route.fulfill({
+      status: 200,
+      json: corrected
+        ? {
+            ...RESULT,
+            transcription_es: 'Se recomienda corregir esta transcripción manualmente.',
+            transcription_source: 'user_corrected',
+          }
+        : RESULT,
+    });
   });
   await page.route(/\/api\/v1\/results\/.+\/audio.*/, (route) => {
-    const isDownload = route.request().url().includes('download=1');
+    const url = route.request().url();
+    const isDownload = url.includes('download=1');
+    const isMp3 = url.includes('format=mp3');
     return route.fulfill({
       status: 200,
       path: SAMPLE,
-      contentType: 'audio/wav',
+      contentType: isMp3 ? 'audio/mpeg' : 'audio/wav',
       headers: {
-        'Content-Disposition': `${isDownload ? 'attachment' : 'inline'}; filename="hilo_test_en.wav"`,
+        'Content-Disposition': `${isDownload ? 'attachment' : 'inline'}; filename="hilo_test_en.${isMp3 ? 'mp3' : 'wav'}"`,
       },
     });
   });
@@ -125,6 +139,7 @@ test('muestra la pantalla principal y el estado real del motor', async ({ page }
   await expect(page.getByText('Carga un audio en español', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Disponible. Actualizar estado' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Seleccionar archivo de audio' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Grabar audio' })).toBeVisible();
 });
 
 test('selecciona un audio, lo muestra y habilita la traducción', async ({ page }) => {
@@ -160,8 +175,11 @@ test('muestra el procesamiento y luego los resultados reales del contrato', asyn
   await expect(page.getByText('Traducción completada')).toBeVisible();
   await expect(page.getByText(/Se recomienda a los viajeros/)).toBeVisible();
   await expect(page.getByText(/Travelers are advised/)).toBeVisible();
-  await expect(page.getByText('Similitud ECAPA', { exact: true })).toBeVisible();
+  await expect(page.getByText('ECAPA de esta carga', { exact: true })).toBeVisible();
   await expect(page.getByText('Tiempos del pipeline')).toBeVisible();
+  await expect(page.getByText('Métricas de evaluación del modelo')).toBeVisible();
+  await expect(page.getByText('WER ASR', { exact: true })).toBeVisible();
+  await expect(page.getByText('No se muestra “accuracy” por archivo:', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Traducir otro audio' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Reproducir audio traducido' }).click();
@@ -186,6 +204,22 @@ test('evita envíos duplicados mientras procesa el mismo audio', async ({ page }
   expect(translations).toBe(1);
 });
 
+test('permite corregir la transcripción y regenerar el WAV', async ({ page }) => {
+  await mockApi(page, { translateDelay: 500 });
+  await page.goto('/');
+  await pickFile(page);
+  await page.getByRole('button', { name: 'Traducir' }).click();
+  await expect(page.getByText('Traducción completada')).toBeVisible();
+  await page.getByRole('button', { name: 'Corregir transcripción' }).click();
+  await page
+    .getByLabel('Corregir transcripción en español')
+    .fill('Se recomienda corregir esta transcripción manualmente.');
+  await page.getByRole('button', { name: 'Regenerar WAV con la corrección' }).click();
+  await expect(page.getByText('Regenerando con tu corrección…')).toBeVisible();
+  await expect(page.getByText('Corregida manualmente')).toBeVisible();
+  await expect(page.getByText('Se recomienda corregir esta transcripción manualmente.')).toBeVisible();
+});
+
 test('permite descargar el audio generado', async ({ page }) => {
   await mockApi(page);
   await page.goto('/');
@@ -193,9 +227,14 @@ test('permite descargar el audio generado', async ({ page }) => {
   await page.getByRole('button', { name: 'Traducir' }).click();
   await expect(page.getByText('Traducción completada')).toBeVisible();
   const downloadPromise = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Descargar audio traducido' }).click();
+  await page.getByRole('button', { name: 'Descargar audio traducido', exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('hilo_test_en.wav');
+
+  const mp3DownloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar audio traducido en MP3' }).click();
+  const mp3Download = await mp3DownloadPromise;
+  expect(mp3Download.suggestedFilename()).toBe('hilo_test_en.mp3');
 });
 
 test('valida la extensión antes de enviar', async ({ page }) => {

@@ -26,6 +26,7 @@ from src.voice_cloning.synthesize import DEFAULT_MODEL_ID, synthesize
 MIN_INPUT_DURATION_SEC = 0.5
 MIN_OUTPUT_DURATION_SEC = 0.1
 MIN_OUTPUT_RMS = 1e-5
+MAX_TRANSCRIPTION_OVERRIDE_CHARS = 5_000
 
 _COMPONENTS: dict[str, Any] | None = None
 _COMPONENTS_KEY: tuple[str, str] | None = None
@@ -92,10 +93,23 @@ def _find_reference_transcription(input_audio: Path, output_dir: Path) -> str | 
     return None
 
 
+def _normalize_transcription_override(value: str) -> str:
+    """Normaliza una corrección humana sin alterar el texto de ASR original."""
+    corrected = " ".join(value.split())
+    if not corrected:
+        raise ValueError("La corrección de transcripción no puede estar vacía.")
+    if len(corrected) > MAX_TRANSCRIPTION_OVERRIDE_CHARS:
+        raise ValueError(
+            "La corrección de transcripción supera el máximo de 5000 caracteres."
+        )
+    return corrected
+
+
 def process_audio(
     input_audio: str,
     output_dir: str,
     translation_model_name_or_path: str | None = None,
+    transcription_override: str | None = None,
 ) -> dict:
     """Procesa un audio español con Whisper → Marian → XTTS → ECAPA.
 
@@ -140,9 +154,15 @@ def process_audio(
         preprocessing_sec = time.perf_counter() - preprocessing_start
 
         components = _get_pipeline_components(translation_model_name_or_path)
-        asr_start = time.perf_counter()
-        transcription_es = components["asr"].transcribe(str(asr_path))
-        asr_sec = time.perf_counter() - asr_start
+        if transcription_override is None:
+            asr_start = time.perf_counter()
+            transcription_es = components["asr"].transcribe(str(asr_path))
+            asr_sec = time.perf_counter() - asr_start
+            transcription_source = "asr"
+        else:
+            transcription_es = _normalize_transcription_override(transcription_override)
+            asr_sec = 0.0
+            transcription_source = "user_corrected"
         if not isinstance(transcription_es, str):
             raise TypeError("El contrato ASR debe devolver una cadena de texto.")
 
@@ -199,6 +219,7 @@ def process_audio(
                 "speaker_encoder": ECAPA_MODEL_ID,
             },
             "transcription_es": transcription_es,
+            "transcription_source": transcription_source,
             "translation_en": translation_en,
             "wer": wer,
             "speaker_similarity": float(similarity),

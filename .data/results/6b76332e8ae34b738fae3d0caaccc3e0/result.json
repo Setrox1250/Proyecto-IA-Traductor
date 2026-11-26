@@ -1,0 +1,38 @@
+{
+  "id": "6b76332e8ae34b738fae3d0caaccc3e0",
+  "status": "completed",
+  "transcription_es": "Yo quiero dirigirme a los jóvenes con los que voy a entablar un diálogo porque ellos jamás me escucharon. Les dijeron, no escuches a la engarcía porque te puede convencer. Esa fue la mayor objeción que se me hizo. Apaga el televisor que te puede convencer. Déjese convencer, peruano. Déjeme explicar. En democracia son las razones, son los argumentos, es la libertad, son las cifras, son los datos con los que se discute, no las pasiones, no las invectivas, no los montajes, no las patrañas, no los muñecos, en los que fue experto el régimen Fujimorista.",
+  "transcription_source": "asr",
+  "translation_en": "I want to address the young people with whom I am going to engage in a dialogue because they never listened to me. They told them, do not listen to the attachment because it can convince you. That was the biggest objection that was made to me. Turn off the TV that can convince you. Let me convince you, Peruvian. Let me explain. In democracy are the reasons, it is the arguments, it is the freedom, it is the figures, it is the data with which it is discussed, not the passions, not the invectives, not the montages, not the fools, not",
+  "speaker_similarity": 0.2655973434448242,
+  "audio": {
+    "url": "/api/v1/results/6b76332e8ae34b738fae3d0caaccc3e0/audio",
+    "download_url": "/api/v1/results/6b76332e8ae34b738fae3d0caaccc3e0/audio?download=1",
+    "mp3_download_url": "/api/v1/results/6b76332e8ae34b738fae3d0caaccc3e0/audio?download=1&format=mp3",
+    "mime_type": "audio/wav",
+    "sample_rate": 24000,
+    "duration_sec": 48.474,
+    "filename": "hilo_6b76332e_en.wav"
+  },
+  "input": {
+    "duration_sec": 40.135714285714286
+  },
+  "timings": {
+    "preprocessing_sec": 0.0663,
+    "asr_sec": 2.4715,
+    "translation_sec": 0.7362,
+    "xtts_sec": 26.106,
+    "speaker_evaluation_sec": 3.5914,
+    "total_sec": 41.2764,
+    "api_sec": 44.0108
+  },
+  "models": {
+    "asr": "openai/whisper-small",
+    "translation": "Helsinki-NLP/opus-mt-es-en",
+    "translation_checkpoint": "base",
+    "tts": "coqui/XTTS-v2",
+    "speaker_encoder": "speechbrain/spkrec-ecapa-voxceleb"
+  },
+  "created_at": "2026-11-19T22:54:01Z",
+  "expires_at": "2026-11-19T23:54:01Z"
+}

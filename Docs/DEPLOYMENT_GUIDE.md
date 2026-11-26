@@ -316,7 +316,9 @@ No se realizó ningún despliegue público ni se asumieron costos.
 | `503 media_tool_unavailable` | ffmpeg/ffprobe ausentes | `sudo apt install ffmpeg` |
 | Error CORS en navegador | Origen no incluido | Ajusta `CORS_ORIGINS` |
 | No conecta desde el teléfono | `localhost` apunta al teléfono | Usa la IP LAN del backend |
+| No aparece permiso de micrófono | Origen HTTP por IP LAN o permiso bloqueado | Usa HTTPS (o `localhost`), revisa el permiso del sitio y vuelve a pulsar **Grabar** |
 | `invalid_audio` | Formato corrupto/silencioso | Prueba con WAV PCM válido |
+| Transcripción incompleta en audio >30 s | Whisper sin modo long-form | La aplicación procesa audios largos sin truncarlos; reinicia el backend tras actualizar el código |
 | OOM de GPU | Audio largo u otra inferencia | Usa un audio más corto; una sola instancia |
 | El frontend no encuentra la API | Build estático sin proxy | Configura Nginx o `EXPO_PUBLIC_API_URL` |
 | `result_not_found` | TTL vencido | Repite la traducción |
@@ -327,8 +329,9 @@ No se realizó ningún despliegue público ni se asumieron costos.
 - No hay autenticación, cuentas ni cuotas por usuario.
 - No hay procesamiento asíncrono ni cola persistente; las peticiones esperan al
   lock secuencial.
-- No hay grabación desde micrófono en la interfaz web; se usa selección de
-  archivo.
+- La interfaz permite grabar desde micrófono o seleccionar un archivo. La
+  grabación requiere el permiso del navegador o sistema operativo y no se ha
+  validado en Expo Go nativo.
 - La descarga en navegador fue validada; en Expo Go nativo se comparte la URL.
 - La inferencia GPU dentro de Docker no se declara verificada; el contenedor se
   validó en CPU para health/status y la UI vía Nginx.

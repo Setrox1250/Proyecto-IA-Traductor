@@ -16,7 +16,7 @@
 | Integración frontend ↔ backend | **Completada** | E2E real con FLEURS |
 | Ejecución real del pipeline | **Completada** | Transcripción, traducción y WAV |
 | Pruebas de archivos inválidos | **Completada** | 33 pruebas Python |
-| Pruebas de interfaz | **Completada** | 8 pruebas Playwright |
+| Pruebas de interfaz | **Completada** | 11 pruebas Playwright |
 | Build estático web | **Completada** | `npm run build:web` |
 | Imagen Docker del frontend | **Completada históricamente** | `hilo-frontend:test` construida según la evidencia; no está presente en el host revisado |
 | Configuración Docker Compose | **Validada** | `docker compose config` |
@@ -24,7 +24,7 @@
 | Imagen Docker del backend | **Completada históricamente** | `hilo-backend:test` (~14.6 GB) construida y health/status validados; no está presente en el host revisado |
 | Despliegue público | **Pendiente** | Requiere autorización, GPU y presupuesto |
 | Autenticación / cuentas | **Fuera de alcance** | No implementado |
-| Grabación de micrófono | **Fuera de alcance v1** | Selección de archivo disponible |
+| Grabación de micrófono | **Implementada en frontend** | Requiere permiso del navegador o sistema operativo; pendiente de prueba física |
 
 ## 2. Lo que está demostrado
 
@@ -47,7 +47,9 @@
   sistema de autorización.
 - **No se validó Expo Go nativo** en un dispositivo físico en esta entrega; el
   objetivo funcional y las pruebas se realizaron en navegador (móvil y escritorio).
-- **No se implementó grabación desde micrófono**; se selecciona un archivo.
+- **La grabación desde micrófono requiere validación física.** La interfaz la
+  implementa, pero no se verificó en Expo Go ni con hardware de micrófono en
+  esta ejecución automatizada.
 - **No se ejecutó inferencia GPU dentro de Docker.** La imagen backend se construyó
   y el contenedor respondió health/status/UI a través de Nginx en CPU; la
   inferencia real se validó en el host con GPU.

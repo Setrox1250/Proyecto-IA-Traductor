@@ -5,3 +5,5 @@ reference_sample_rate: 22050
 expected_output_sample_rate: 24000
 min_reference_sec: 1.0
 language: "en"
+# XTTS-v2 puede truncar locuciones largas; se sintetiza y concatena cada bloque.
+max_text_chars_per_chunk: 220

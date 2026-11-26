@@ -71,7 +71,7 @@ export async function fetchStatus({ signal } = {}) {
   return response.json();
 }
 
-export async function translateAudio(file, { signal } = {}) {
+export async function translateAudio(file, { signal, transcriptionOverride } = {}) {
   const form = new FormData();
   if (Platform.OS === 'web') {
     let blob = file.file;
@@ -97,6 +97,7 @@ export async function translateAudio(file, { signal } = {}) {
       type: file.mimeType || 'audio/wav',
     });
   }
+  if (transcriptionOverride) form.append('transcription_override', transcriptionOverride);
 
   let response;
   try {

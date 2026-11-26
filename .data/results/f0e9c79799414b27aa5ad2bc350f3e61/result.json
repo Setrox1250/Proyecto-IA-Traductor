@@ -1,0 +1,36 @@
+{
+  "id": "f0e9c79799414b27aa5ad2bc350f3e61",
+  "status": "completed",
+  "transcription_es": "¡Hey! ¡Me vas a todos! ¡Guap! ¡Eisimos aquí, Vegeta! ¡7777! ¡En un directo de plata, Vegeta!",
+  "translation_en": "Hey, you're going to all of me, cool, we're here, Vegeta, 7777, on a silver line, Vegeta!",
+  "speaker_similarity": 0.3647898733615875,
+  "audio": {
+    "url": "/api/v1/results/f0e9c79799414b27aa5ad2bc350f3e61/audio",
+    "download_url": "/api/v1/results/f0e9c79799414b27aa5ad2bc350f3e61/audio?download=1",
+    "mime_type": "audio/wav",
+    "sample_rate": 24000,
+    "duration_sec": 9.142,
+    "filename": "hilo_f0e9c797_en.wav"
+  },
+  "input": {
+    "duration_sec": 7.39265306122449
+  },
+  "timings": {
+    "preprocessing_sec": 0.0169,
+    "asr_sec": 2.3271,
+    "translation_sec": 0.461,
+    "xtts_sec": 19.7765,
+    "speaker_evaluation_sec": 3.0734,
+    "total_sec": 34.3876,
+    "api_sec": 37.0474
+  },
+  "models": {
+    "asr": "openai/whisper-small",
+    "translation": "Helsinki-NLP/opus-mt-es-en",
+    "translation_checkpoint": "base",
+    "tts": "coqui/XTTS-v2",
+    "speaker_encoder": "speechbrain/spkrec-ecapa-voxceleb"
+  },
+  "created_at": "2026-11-19T22:14:28Z",
+  "expires_at": "2026-11-19T23:14:28Z"
+}

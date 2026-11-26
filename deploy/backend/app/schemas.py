@@ -65,6 +65,7 @@ class StatusResponse(BaseModel):
 class AudioOutput(BaseModel):
     url: str
     download_url: str
+    mp3_download_url: str
     mime_type: str
     sample_rate: int
     duration_sec: float
@@ -89,6 +90,10 @@ class TranslateResponse(BaseModel):
     id: str
     status: str
     transcription_es: str
+    transcription_source: str = Field(
+        default="asr",
+        description="Origen de la transcripción: ASR o corrección manual.",
+    )
     translation_en: str
     speaker_similarity: float = Field(
         description="Similitud coseno ECAPA; no es un porcentaje de identidad."

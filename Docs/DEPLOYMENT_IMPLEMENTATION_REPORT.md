@@ -299,7 +299,8 @@ npm run web
 - Sin autenticación, cuentas ni cuotas.
 - UUID + TTL no equivalen a autorización multiusuario.
 - Inferencia secuencial; no hay cola persistente.
-- Sin grabación de micrófono en la web.
+- La grabación desde micrófono depende del permiso del navegador o sistema
+  operativo; no se ha revalidado en Expo Go nativo.
 - Expo Go nativo no revalidado en dispositivo físico.
 - La inferencia GPU dentro de Docker no se ejecutó; el contenedor se validó en
   CPU para health/status y la UI vía Nginx.

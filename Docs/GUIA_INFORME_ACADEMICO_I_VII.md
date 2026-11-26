@@ -107,7 +107,7 @@ Separar funcionales y no funcionales:
 
 | Tipo | Requisito verificable | Evidencia / estado |
 |---|---|---|
-| Funcional | Cargar y validar audio permitido | API y `tests/api/` |
+| Funcional | Cargar, grabar y validar audio permitido | API y `tests/api/` |
 | Funcional | Transcribir español | Whisper-small integrado |
 | Funcional | Traducir ES→EN | MarianMT base integrado |
 | Funcional | Generar WAV EN condicionado | XTTS-v2; requiere CPML |
@@ -118,8 +118,9 @@ Separar funcionales y no funcionales:
 | No funcional | Trazabilidad de errores | `request_id` y errores normalizados |
 | Restricción | GPU NVIDIA recomendada, 8 GB VRAM | Entorno validado localmente |
 
-Registrar como fuera de alcance: streaming, grabación de micrófono, cuentas,
-MOS, evaluación humana y despliegue público.
+Registrar como fuera de alcance: streaming, cuentas, MOS, evaluación humana y
+despliegue público. La grabación de micrófono se incorpora como alternativa de
+entrada, condicionada al permiso del navegador o sistema operativo.
 
 ---
 

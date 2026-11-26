@@ -26,15 +26,17 @@ servicio de mensajería ni clonador de identidad vocal.
 
 ### MVP que debe conservarse
 
-1. Cargar un audio en español.
+1. Cargar o grabar un audio en español.
 2. Validar formato, tamaño, duración y contenido audible.
 3. Procesar una solicitud a la vez.
 4. Mostrar estado y aviso de primera carga.
 5. Mostrar transcripción ES y traducción EN.
-6. Reproducir y descargar el WAV generado en inglés.
-7. Mostrar tiempo y similitud ECAPA como métrica técnica, no como porcentaje de
+6. Permitir corregir la transcripción y regenerar la traducción y el WAV con el
+   mismo audio de referencia.
+7. Reproducir y descargar el WAV generado en inglés.
+8. Mostrar tiempo y similitud ECAPA como métrica técnica, no como porcentaje de
    identidad.
-8. Eliminar los resultados automáticamente según el TTL.
+9. Eliminar los resultados automáticamente según el TTL.
 
 La interfaz actual ya cubre este MVP. Se recomienda que su comunicación visual
 sea la de un **traductor de audio**: carga → procesamiento → resultado. Una UI
@@ -44,7 +46,6 @@ no forman parte de la capacidad actual del pipeline.
 ### Fuera de alcance para el primer deploy
 
 - Conversación en tiempo real y streaming.
-- Grabación desde micrófono.
 - Cuentas, historial permanente y mensajería entre usuarios.
 - Procesamiento concurrente en una GPU de 8 GB.
 - Afirmaciones de identidad, emoción o naturalidad vocal garantizada.

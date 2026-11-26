@@ -29,6 +29,11 @@ class InvalidAudioError(APIError):
         super().__init__(422, "invalid_audio", message)
 
 
+class InvalidTranscriptionError(APIError):
+    def __init__(self, message: str) -> None:
+        super().__init__(422, "invalid_transcription", message)
+
+
 class AudioTooLargeError(APIError):
     def __init__(self, max_mb: int) -> None:
         super().__init__(

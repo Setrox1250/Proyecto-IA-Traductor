@@ -1,4 +1,4 @@
-s# Reporte de pruebas de extremo a extremo
+sg# Reporte de pruebas de extremo a extremo
 
 - **Fecha:** 2026-11-04 / 2026-11-05
 - **Rama:** `feature/web-deployment`
@@ -190,7 +190,8 @@ No se ejecutó un despliegue público ni se generaron costos.
 - No hay autenticación ni aislamiento de sesiones; el UUID y el TTL son la única
   protección de resultados.
 - La inferencia es secuencial; las peticiones concurrentes esperan.
-- No se implementó grabación de micrófono en la web.
+- La grabación de micrófono se añadió posteriormente y requiere permiso del
+  navegador o sistema operativo; no forma parte de la evidencia E2E histórica.
 - La reproducción selección nativa en Expo Go no se revalidó en dispositivo
   físico.
 - La inferencia GPU dentro de Docker no se ejecutó; el contenedor se validó en

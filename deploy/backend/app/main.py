@@ -11,13 +11,14 @@ from collections.abc import Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
-from fastapi import FastAPI, File, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
+from app.audio import convert_wav_to_mp3
 from app.config import (
     ALLOWED_EXTENSIONS,
     ALLOWED_MIME_TYPES,
@@ -28,6 +29,7 @@ from app.errors import (
     APIError,
     AudioTooLargeError,
     InvalidAudioError,
+    InvalidTranscriptionError,
     ModelUnavailableError,
     ResultNotFoundError,
     UnsupportedMediaError,
@@ -111,6 +113,19 @@ def _validate_upload_metadata(filename: str | None, content_type: str | None) ->
             "El tipo MIME del archivo no corresponde a un audio permitido."
         )
     return suffix
+
+
+def _validate_transcription_override(value: str | None) -> str | None:
+    if value is None:
+        return None
+    corrected = " ".join(value.split())
+    if not corrected:
+        raise InvalidTranscriptionError("La corrección de transcripción no puede estar vacía.")
+    if len(corrected) > 5_000:
+        raise InvalidTranscriptionError(
+            "La corrección de transcripción supera el máximo de 5000 caracteres."
+        )
+    return corrected
 
 
 async def _save_upload(file: UploadFile, destination: Path, settings: Settings) -> int:
@@ -351,6 +366,7 @@ def create_app(
     )
     async def translate(
         file: Annotated[UploadFile, File()],
+        transcription_override: Annotated[str | None, Form()] = None,
     ) -> TranslateResponse:
         if not settings.xtts_license_accepted:
             raise ModelUnavailableError(
@@ -375,28 +391,46 @@ def create_app(
         finally:
             await file.close()
 
-        result = await pipeline.translate(job_id, upload_path)
+        result = await pipeline.translate(
+            job_id,
+            upload_path,
+            transcription_override=_validate_transcription_override(transcription_override),
+        )
         return TranslateResponse(**result)
 
     @app.get(
         f"{RESULT_URL_PREFIX}/{{result_id}}/audio",
         responses={
-            200: {"content": {"audio/wav": {}}},
+            200: {"content": {"audio/wav": {}, "audio/mpeg": {}}},
             404: {"model": ErrorResponse},
         },
         tags=["Resultados"],
         summary="Reproduce o descarga el audio traducido",
         response_class=FileResponse,
     )
-    async def result_audio(result_id: str, download: bool = False):
+    async def result_audio(
+        result_id: str,
+        download: bool = False,
+        format: Literal["wav", "mp3"] = "wav",
+    ):
         stored = store.audio_path(result_id)
         if stored is None:
             raise ResultNotFoundError()
         path, payload = stored
         filename = str(payload.get("audio", {}).get("filename", "hilo_en.wav"))
+        media_type = "audio/wav"
+        if format == "mp3":
+            path = await asyncio.to_thread(
+                convert_wav_to_mp3,
+                path,
+                path.with_name("output.mp3"),
+                settings,
+            )
+            filename = str(Path(filename).with_suffix(".mp3"))
+            media_type = "audio/mpeg"
         return FileResponse(
             path,
-            media_type="audio/wav",
+            media_type=media_type,
             filename=filename,
             content_disposition_type="attachment" if download else "inline",
             headers={

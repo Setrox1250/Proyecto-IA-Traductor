@@ -110,6 +110,10 @@ devuelve cuando terminan Whisper, MarianMT, XTTS-v2 y ECAPA.
 
 - `Content-Type: multipart/form-data`
 - Campo obligatorio: `file`
+- Campo opcional: `transcription_override`. Se usa únicamente para corregir una
+  transcripción ya obtenida; el servidor conserva el audio enviado como
+  referencia para regenerar traducción, WAV y ECAPA. No es un modo de texto sin
+  audio.
 - Formatos: WAV, MP3, M4A, OGG, FLAC, WEBM.
 - El nombre del archivo se descarta; el servidor usa un UUID y un nombre seguro.
 
@@ -125,6 +129,7 @@ curl -X POST http://localhost:8000/api/v1/translate \
   "id": "b85cf9153bd14d408a3b1ada298a42d0",
   "status": "completed",
   "transcription_es": "Se recomienda enfáticamente a los viajeros que se informen sobre cualquier riesgo del clima extremo en el área que visitan, dado que ello puede afectar sus planes de viaje.",
+  "transcription_source": "asr",
   "translation_en": "Travelers are strongly advised to report any extreme weather risks in the area they visit, as this may affect their travel plans.",
   "speaker_similarity": 0.5345,
   "audio": {
@@ -167,6 +172,9 @@ curl -X POST http://localhost:8000/api/v1/translate \
   pares no se usa por defecto.
 - La operación no es en tiempo real. La primera petición carga los modelos y
   puede tardar bastante más que las siguientes.
+- Si se envía `transcription_override`, Whisper no se vuelve a ejecutar:
+  `transcription_source` será `user_corrected` y se ejecutarán MarianMT,
+  XTTS-v2 y ECAPA con el mismo audio de referencia.
 
 ### Errores
 
@@ -201,8 +209,8 @@ log del servidor.
 
 ## GET `/api/v1/results/{result_id}/audio`
 
-Recupera el WAV traducido mientras el resultado siga vigente. Admite peticiones
-Range para reproducción en navegador.
+Recupera el WAV traducido mientras el resultado siga vigente. También puede
+generar un MP3 bajo demanda, que se conserva solo hasta el mismo TTL.
 
 ### Parámetros
 
@@ -210,10 +218,11 @@ Range para reproducción en navegador.
 |---|---|---|
 | `result_id` | path | UUID hexadecimal de 32 caracteres |
 | `download` | query | `1`/`true` fuerza `Content-Disposition: attachment` |
+| `format` | query | `wav` (predeterminado) o `mp3` |
 
 ### Respuesta 200
 
-- `Content-Type: audio/wav`
+- `Content-Type: audio/wav` o `audio/mpeg` para `format=mp3`
 - `Content-Disposition: inline` o `attachment`
 - `Accept-Ranges: bytes`
 - Cuerpo binario WAV PCM 16-bit mono 24 kHz.
@@ -221,6 +230,9 @@ Range para reproducción en navegador.
 ```bash
 # Reproducir / descargar
 curl -OJ "http://localhost:8000/api/v1/results/<id>/audio?download=1"
+
+# Descargar MP3
+curl -OJ "http://localhost:8000/api/v1/results/<id>/audio?download=1&format=mp3"
 ```
 
 ### Errores
@@ -244,7 +256,7 @@ habilita `*` por defecto.
 ## Privacidad y retención
 
 - El archivo subido se normaliza y el original se elimina tras el procesamiento.
-- El servidor conserva únicamente `output.wav` y `result.json` mientras el
-  resultado está vigente.
+- El servidor conserva `output.wav`, `result.json` y, solo si se solicita, el
+  MP3 convertido mientras el resultado está vigente.
 - No se registra el contenido de audio ni las transcripciones en los logs.
 - No hay base de datos ni almacenamiento permanente.

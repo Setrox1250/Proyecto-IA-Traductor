@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -32,23 +32,55 @@ function Timing({ label, value }) {
   );
 }
 
-export default function ResultCard({ result }) {
-  const [downloading, setDownloading] = useState(false);
+const REFERENCE_BENCHMARK_METRICS = [
+  { label: 'WER ASR', value: '6.13 %', detail: 'menor es mejor' },
+  { label: 'CER ASR', value: '2.52 %', detail: 'menor es mejor' },
+  { label: 'BLEU pipeline', value: '20.27', detail: 'mayor es mejor' },
+  { label: 'chrF pipeline', value: '54.14', detail: 'mayor es mejor' },
+  { label: 'ECAPA medio', value: '0.450', detail: 'coseno medio' },
+];
+
+export default function ResultCard({ result, onCorrectTranscription }) {
+  const [downloadingFormat, setDownloadingFormat] = useState(null);
   const [showSupportId, setShowSupportId] = useState(false);
+  const [isEditingTranscription, setIsEditingTranscription] = useState(false);
+  const [correctedTranscription, setCorrectedTranscription] = useState(result.transcription_es);
+  const [correctionError, setCorrectionError] = useState(null);
   const subtitleTime = formatTime(result.created_at);
   const expiresAt = formatTime(result.expires_at);
 
-  const handleDownload = async () => {
-    if (downloading) return;
-    setDownloading(true);
+  const handleDownload = async (format) => {
+    if (downloadingFormat) return;
+    setDownloadingFormat(format);
     try {
+      const isMp3 = format === 'mp3';
       await downloadAudio(
-        apiUrl(result.audio.download_url || result.audio.url),
-        result.audio.filename,
+        apiUrl(
+          isMp3
+            ? result.audio.mp3_download_url
+            : result.audio.download_url || result.audio.url,
+        ),
+        isMp3 ? result.audio.filename.replace(/\.wav$/i, '.mp3') : result.audio.filename,
       );
     } finally {
-      setDownloading(false);
+      setDownloadingFormat(null);
     }
+  };
+
+  const beginCorrection = () => {
+    setCorrectedTranscription(result.transcription_es);
+    setCorrectionError(null);
+    setIsEditingTranscription(true);
+  };
+
+  const submitCorrection = async () => {
+    const corrected = correctedTranscription.trim();
+    if (!corrected) {
+      setCorrectionError('Escribe una transcripción antes de regenerar el resultado.');
+      return;
+    }
+    const completed = await onCorrectTranscription?.(corrected);
+    if (completed) setIsEditingTranscription(false);
   };
 
   return (
@@ -76,7 +108,59 @@ export default function ResultCard({ result }) {
           </View>
           <Text style={styles.sectionLabel}>Transcripción · Español</Text>
         </View>
-        <Text style={styles.transcription}>{result.transcription_es}</Text>
+        {result.transcription_source === 'user_corrected' ? (
+          <View style={styles.correctedBadge}>
+            <Ionicons name="create-outline" size={10} color={colors.primary} />
+            <Text style={styles.correctedBadgeText}>Corregida manualmente</Text>
+          </View>
+        ) : null}
+        {isEditingTranscription ? (
+          <View style={styles.correctionEditor}>
+            <TextInput
+              accessibilityLabel="Corregir transcripción en español"
+              multiline
+              value={correctedTranscription}
+              onChangeText={(value) => {
+                setCorrectedTranscription(value);
+                setCorrectionError(null);
+              }}
+              style={styles.correctionInput}
+            />
+            {correctionError ? <Text style={styles.correctionError}>{correctionError}</Text> : null}
+            <View style={styles.correctionActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cancelar corrección de transcripción"
+                onPress={() => setIsEditingTranscription(false)}
+                style={({ pressed }) => [styles.correctionCancel, pressed && styles.pressed]}
+              >
+                <Text style={styles.correctionCancelText}>Cancelar</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Regenerar WAV con la corrección"
+                onPress={submitCorrection}
+                style={({ pressed }) => [styles.correctionSubmit, pressed && styles.pressed]}
+              >
+                <Ionicons name="refresh" size={13} color={colors.white} />
+                <Text style={styles.correctionSubmitText}>Regenerar WAV</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.transcription}>{result.transcription_es}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Corregir transcripción"
+              onPress={beginCorrection}
+              style={({ pressed }) => [styles.correctButton, pressed && styles.pressed]}
+            >
+              <Ionicons name="create-outline" size={13} color={colors.primary} />
+              <Text style={styles.correctButtonText}>Corregir transcripción</Text>
+            </Pressable>
+          </>
+        )}
       </View>
 
       <View style={styles.divider}>
@@ -129,35 +213,35 @@ export default function ResultCard({ result }) {
           />
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Descargar audio traducido"
-          onPress={handleDownload}
-          disabled={downloading}
-          style={({ pressed }) => [
-            styles.download,
-            pressed && styles.pressed,
-            downloading && styles.disabled,
-          ]}
-        >
-          <Ionicons
-            name={downloading ? 'hourglass-outline' : 'download-outline'}
-            size={15}
-            color={colors.primaryDeep}
-          />
-          <Text style={styles.downloadText}>
-            {downloading ? 'Preparando…' : 'Descargar WAV'}
-          </Text>
-          <Text style={styles.downloadSize}>
-            {Math.round(result.audio.duration_sec)} s
-          </Text>
-        </Pressable>
+        <View style={styles.downloads}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Descargar audio traducido"
+            onPress={() => handleDownload('wav')}
+            disabled={Boolean(downloadingFormat)}
+            style={({ pressed }) => [styles.download, pressed && styles.pressed, downloadingFormat && styles.disabled]}
+          >
+            <Ionicons name={downloadingFormat === 'wav' ? 'hourglass-outline' : 'download-outline'} size={15} color={colors.primaryDeep} />
+            <Text style={styles.downloadText}>{downloadingFormat === 'wav' ? 'Preparando…' : 'Descargar WAV'}</Text>
+            <Text style={styles.downloadSize}>{Math.round(result.audio.duration_sec)} s</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Descargar audio traducido en MP3"
+            onPress={() => handleDownload('mp3')}
+            disabled={Boolean(downloadingFormat)}
+            style={({ pressed }) => [styles.download, pressed && styles.pressed, downloadingFormat && styles.disabled]}
+          >
+            <Ionicons name={downloadingFormat === 'mp3' ? 'hourglass-outline' : 'download-outline'} size={15} color={colors.primaryDeep} />
+            <Text style={styles.downloadText}>{downloadingFormat === 'mp3' ? 'Convirtiendo…' : 'Descargar MP3'}</Text>
+          </Pressable>
+        </View>
       </LinearGradient>
 
       <View style={styles.metrics}>
         <Chip
           icon="analytics-outline"
-          label="Similitud ECAPA"
+          label="ECAPA de esta carga"
           value={formatSimilarity(result.speaker_similarity)}
         />
         <Chip
@@ -192,6 +276,27 @@ export default function ResultCard({ result }) {
           <Timing label="ECAPA" value={result.timings.speaker_evaluation_sec} />
           <Timing label="API" value={result.timings.api_sec} />
         </View>
+      </View>
+
+      <View style={styles.benchmarkPanel}>
+        <Text style={styles.benchmarkTitle}>Métricas de evaluación del modelo</Text>
+        <Text style={styles.benchmarkSubtitle}>
+          Referencia FLEURS es_419 · prueba oficial · n=20. No evalúan esta carga.
+        </Text>
+        <View style={styles.benchmarkGrid}>
+          {REFERENCE_BENCHMARK_METRICS.map((metric) => (
+            <View key={metric.label} style={styles.benchmarkMetric}>
+              <Text style={styles.benchmarkLabel}>{metric.label}</Text>
+              <Text style={styles.benchmarkValue}>{metric.value}</Text>
+              <Text style={styles.benchmarkDetail}>{metric.detail}</Text>
+            </View>
+          ))}
+        </View>
+        <Text style={styles.benchmarkNote}>
+          No se muestra “accuracy” por archivo: requiere una transcripción y traducción
+          humanas de referencia. La similitud ECAPA y los tiempos arriba sí corresponden
+          a esta carga.
+        </Text>
       </View>
 
       <Text style={styles.disclaimer}>
@@ -319,6 +424,45 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.inkSoft,
   },
+  correctedBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 99,
+    backgroundColor: colors.primarySoft,
+  },
+  correctedBadgeText: { fontFamily: fonts.bold, fontSize: 8.5, color: colors.primary },
+  correctButton: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 7,
+    paddingVertical: 4,
+  },
+  correctButtonText: { fontFamily: fonts.bold, fontSize: 10, color: colors.primary },
+  correctionEditor: { marginTop: 2 },
+  correctionInput: {
+    minHeight: 88,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    padding: 10,
+    fontFamily: fonts.medium,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: colors.ink,
+    textAlignVertical: 'top',
+  },
+  correctionError: { fontFamily: fonts.medium, fontSize: 9.5, color: colors.danger, marginTop: 5 },
+  correctionActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
+  correctionCancel: { paddingHorizontal: 10, paddingVertical: 7 },
+  correctionCancelText: { fontFamily: fonts.bold, fontSize: 10, color: colors.inkSoft },
+  correctionSubmit: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 9, backgroundColor: colors.primary },
+  correctionSubmitText: { fontFamily: fonts.bold, fontSize: 10, color: colors.white },
   translation: {
     fontFamily: fonts.semibold,
     fontSize: 15,
@@ -388,6 +532,9 @@ const styles = StyleSheet.create({
   audioPlayer: {
     marginBottom: 12,
   },
+  downloads: {
+    gap: 7,
+  },
   download: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -451,6 +598,60 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: colors.inkSoft,
     marginTop: 1,
+  },
+  benchmarkPanel: {
+    marginTop: 13,
+    padding: 11,
+    borderWidth: 1,
+    borderColor: colors.lavenderLine,
+    borderRadius: 14,
+    backgroundColor: colors.lavenderSoft,
+  },
+  benchmarkTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 10,
+    color: colors.inkSoft,
+  },
+  benchmarkSubtitle: {
+    fontFamily: fonts.medium,
+    fontSize: 8.5,
+    lineHeight: 12,
+    color: colors.inkFaint,
+    marginTop: 3,
+  },
+  benchmarkGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+    marginTop: 9,
+  },
+  benchmarkMetric: {
+    minWidth: 92,
+    flexGrow: 1,
+  },
+  benchmarkLabel: {
+    fontFamily: fonts.medium,
+    fontSize: 8.5,
+    color: colors.inkFaint,
+  },
+  benchmarkValue: {
+    fontFamily: fonts.extrabold,
+    fontSize: 11,
+    color: colors.lavender,
+    marginTop: 1,
+  },
+  benchmarkDetail: {
+    fontFamily: fonts.medium,
+    fontSize: 8,
+    color: colors.inkFaint,
+    marginTop: 1,
+  },
+  benchmarkNote: {
+    fontFamily: fonts.medium,
+    fontSize: 8.5,
+    lineHeight: 12,
+    color: colors.inkFaint,
+    marginTop: 9,
   },
   chip: {
     flexDirection: 'row',

@@ -126,3 +126,40 @@ def normalize_audio(
         raise AudioTooLongError(settings.max_audio_seconds)
 
     return info
+
+
+def convert_wav_to_mp3(source: Path, destination: Path, settings: Settings) -> Path:
+    """Convierte el WAV de salida a MP3 y lo conserva solo durante el TTL."""
+    if destination.is_file() and destination.stat().st_size > 0:
+        return destination
+
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(f".{destination.stem}.tmp.mp3")
+    temporary.unlink(missing_ok=True)
+    command = [
+        settings.ffmpeg_bin,
+        "-nostdin",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-i",
+        str(source),
+        "-map_metadata",
+        "-1",
+        "-codec:a",
+        "libmp3lame",
+        "-b:a",
+        "192k",
+        str(temporary),
+    ]
+    completed = _run(command, settings.ffmpeg_timeout_seconds)
+    if completed.returncode != 0 or not temporary.is_file() or temporary.stat().st_size == 0:
+        temporary.unlink(missing_ok=True)
+        raise APIError(
+            500,
+            "audio_conversion_failed",
+            "No se pudo convertir el WAV generado a MP3.",
+        )
+    temporary.replace(destination)
+    return destination

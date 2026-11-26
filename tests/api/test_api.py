@@ -28,11 +28,17 @@ def _wav_bytes(duration: float = 1.0, sample_rate: int = 16000, silence: bool = 
     return buffer.getvalue()
 
 
-def _fake_processor(source: str, output_dir: str) -> dict:
+def _fake_processor(
+    source: str,
+    output_dir: str,
+    *,
+    transcription_override: str | None = None,
+) -> dict:
     output = Path(output_dir) / "output.wav"
     sf.write(output, np.zeros(24000, dtype=np.float32) + 0.01, 24000, subtype="FLOAT")
     return {
-        "transcription_es": "Hola, esta es una prueba.",
+        "transcription_es": transcription_override or "Hola, esta es una prueba.",
+        "transcription_source": "user_corrected" if transcription_override else "asr",
         "translation_en": "Hello, this is a test.",
         "speaker_similarity": 0.57,
         "models": {
@@ -119,6 +125,7 @@ def test_successful_translation_and_audio_download(client):
     assert payload["speaker_similarity"] == pytest.approx(0.57)
     assert payload["audio"]["url"].startswith("/api/v1/results/")
     assert payload["audio"]["filename"].endswith("_en.wav")
+    assert payload["audio"]["mp3_download_url"].endswith("download=1&format=mp3")
 
     audio = client.get(payload["audio"]["url"])
     assert audio.status_code == 200
@@ -128,6 +135,44 @@ def test_successful_translation_and_audio_download(client):
     download = client.get(payload["audio"]["download_url"])
     assert download.status_code == 200
     assert "attachment" in download.headers["content-disposition"]
+
+
+def test_mp3_download_converts_the_temporary_wav(client, monkeypatch):
+    response = _post_wav(client, _wav_bytes())
+    payload = response.json()
+
+    def fake_conversion(source: Path, destination: Path, _settings: Settings) -> Path:
+        destination.write_bytes(source.read_bytes())
+        return destination
+
+    monkeypatch.setattr("app.main.convert_wav_to_mp3", fake_conversion)
+    mp3 = client.get(payload["audio"]["mp3_download_url"])
+
+    assert mp3.status_code == 200
+    assert mp3.headers["content-type"] == "audio/mpeg"
+    assert mp3.headers["content-disposition"].endswith(".mp3\"")
+
+
+def test_manual_transcription_correction_regenerates_the_result(client):
+    response = client.post(
+        "/api/v1/translate",
+        files={"file": ("sample.wav", _wav_bytes(), "audio/wav")},
+        data={"transcription_override": "Hola, esta es una corrección manual."},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["transcription_es"] == "Hola, esta es una corrección manual."
+    assert payload["transcription_source"] == "user_corrected"
+
+
+def test_empty_manual_transcription_correction_is_rejected(client):
+    response = client.post(
+        "/api/v1/translate",
+        files={"file": ("sample.wav", _wav_bytes(), "audio/wav")},
+        data={"transcription_override": "   \n  "},
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "invalid_transcription"
 
 
 def test_empty_file_is_rejected(client):

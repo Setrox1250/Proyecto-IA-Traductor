@@ -9,7 +9,14 @@
       "supportsTablet": false
     },
     "plugins": [
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Permite que Hilo Audio use el micrófono para grabar el audio que quieres traducir.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false
+        }
+      ],
       "expo-asset"
     ]
   }

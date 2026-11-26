@@ -63,11 +63,27 @@ class PipelineService:
             self._processor = process_audio
         return self._processor
 
-    def _run_pipeline(self, source: Path, output_dir: Path) -> dict[str, Any]:
+    def _run_pipeline(
+        self,
+        source: Path,
+        output_dir: Path,
+        transcription_override: str | None = None,
+    ) -> dict[str, Any]:
         processor = self._get_processor()
+        if transcription_override is not None:
+            return processor(
+                str(source),
+                str(output_dir),
+                transcription_override=transcription_override,
+            )
         return processor(str(source), str(output_dir))
 
-    async def translate(self, job_id: str, upload_path: Path) -> dict[str, Any]:
+    async def translate(
+        self,
+        job_id: str,
+        upload_path: Path,
+        transcription_override: str | None = None,
+    ) -> dict[str, Any]:
         directory = self.store.job_dir(job_id)
         if not directory.is_dir():
             raise FileNotFoundError("El directorio del trabajo no existe.")
@@ -85,7 +101,10 @@ class PipelineService:
                 upload_path.unlink(missing_ok=True)
 
                 metadata = await run_in_threadpool(
-                    self._run_pipeline, normalized_path, directory
+                    self._run_pipeline,
+                    normalized_path,
+                    directory,
+                    transcription_override,
                 )
                 output_path = directory / "output.wav"
                 if not output_path.is_file():
@@ -179,11 +198,15 @@ class PipelineService:
             "id": job_id,
             "status": "completed",
             "transcription_es": str(metadata["transcription_es"]),
+            "transcription_source": str(metadata.get("transcription_source", "asr")),
             "translation_en": str(metadata["translation_en"]),
             "speaker_similarity": float(metadata["speaker_similarity"]),
             "audio": {
                 "url": f"{RESULT_URL_PREFIX}/{job_id}/audio",
                 "download_url": f"{RESULT_URL_PREFIX}/{job_id}/audio?download=1",
+                "mp3_download_url": (
+                    f"{RESULT_URL_PREFIX}/{job_id}/audio?download=1&format=mp3"
+                ),
                 "mime_type": "audio/wav",
                 "sample_rate": int(audio.get("output_sample_rate", 24000)),
                 "duration_sec": float(audio.get("output_duration_sec", 0.0)),

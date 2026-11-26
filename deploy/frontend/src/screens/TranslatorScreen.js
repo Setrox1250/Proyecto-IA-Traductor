@@ -18,6 +18,7 @@ import EngineStatusPill from '../components/EngineStatusPill';
 import ErrorBubble from '../components/ErrorBubble';
 import FileDropCard from '../components/FileDropCard';
 import ProcessingBubble from '../components/ProcessingBubble';
+import RecordAudioCard from '../components/RecordAudioCard';
 import ResultCard from '../components/ResultCard';
 import SelectedAudioBubble from '../components/SelectedAudioBubble';
 import useEngineStatus from '../hooks/useEngineStatus';
@@ -108,9 +109,12 @@ export default function TranslatorScreen() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [elapsed, setElapsed] = useState(0);
+  const [processingMode, setProcessingMode] = useState('full');
+  const [lastTranscriptionOverride, setLastTranscriptionOverride] = useState(null);
 
   const limits = {
     maxUploadMb: status?.limits?.max_upload_mb ?? DEFAULT_MAX_UPLOAD_MB,
@@ -139,8 +143,8 @@ export default function TranslatorScreen() {
     return () => clearTimeout(timer);
   }, [result, isProcessing, error]);
 
-  const applyPickedAsset = async (asset, { fromDrop = false } = {}) => {
-    if (!asset || isProcessing || isValidating) return;
+  const applyPickedAsset = async (asset, { fromDrop = false, fromRecording = false } = {}) => {
+    if (!asset || isProcessing || isValidating || (isRecording && !fromRecording)) return;
     const candidate = {
       uri: asset.uri,
       name: asset.name,
@@ -181,7 +185,7 @@ export default function TranslatorScreen() {
   };
 
   const handlePick = async () => {
-    if (isProcessing || isValidating || picking) return;
+    if (isProcessing || isValidating || picking || isRecording) return;
     setPicking(true);
     try {
       const selection = await DocumentPicker.getDocumentAsync({
@@ -205,7 +209,7 @@ export default function TranslatorScreen() {
   };
 
   const handleDrop = async (file) => {
-    if (!file || isProcessing || isValidating) return;
+    if (!file || isProcessing || isValidating || isRecording) return;
     releaseObjectUrl();
     const uri = URL.createObjectURL(file);
     objectUrl.current = uri;
@@ -221,23 +225,27 @@ export default function TranslatorScreen() {
     );
   };
 
-  const handleProcess = async () => {
+  const handleProcess = async (transcriptionOverride = null) => {
     if (!selectedFile || isProcessing || isValidating || activeRequest.current) return;
     activeRequest.current = true;
     setIsProcessing(true);
+    setProcessingMode(transcriptionOverride ? 'correction' : 'full');
+    setLastTranscriptionOverride(transcriptionOverride);
     setResult(null);
     setError(null);
     setElapsed(0);
     try {
-      const payload = await translateAudio(selectedFile);
+      const payload = await translateAudio(selectedFile, { transcriptionOverride });
       setResult(payload);
       refreshStatus();
+      return true;
     } catch (requestError) {
       setError({
         message: requestError?.message || 'No se pudo procesar el audio. Inténtalo nuevamente.',
         code: requestError?.code || 'request_failed',
         requestId: requestError?.requestId,
       });
+      return false;
     } finally {
       activeRequest.current = false;
       setIsProcessing(false);
@@ -253,6 +261,7 @@ export default function TranslatorScreen() {
     setError(null);
     setElapsed(0);
     setIsValidating(false);
+    setLastTranscriptionOverride(null);
   };
 
   const processingBlocked = isProcessing || isValidating || picking;
@@ -308,14 +317,23 @@ export default function TranslatorScreen() {
           <StatusNotice status={status} statusError={statusError} />
 
           {!selectedFile && !isProcessing && !result ? (
-            <FileDropCard
-              onPick={handlePick}
-              onDrop={handleDrop}
-              picking={picking}
-              disabled={isValidating}
-              maxUploadMb={limits.maxUploadMb}
-              maxAudioSeconds={limits.maxAudioSeconds}
-            />
+            <>
+              <FileDropCard
+                onPick={handlePick}
+                onDrop={handleDrop}
+                picking={picking}
+                disabled={isValidating || isRecording}
+                maxUploadMb={limits.maxUploadMb}
+                maxAudioSeconds={limits.maxAudioSeconds}
+              />
+              <RecordAudioCard
+                disabled={isValidating || picking || isProcessing}
+                maxAudioSeconds={limits.maxAudioSeconds}
+                onRecordingChange={setIsRecording}
+                onRecordingReady={(asset) => applyPickedAsset(asset, { fromRecording: true })}
+                onError={(message) => setError({ message, code: 'recording_error' })}
+              />
+            </>
           ) : null}
 
           {isValidating ? (
@@ -342,7 +360,7 @@ export default function TranslatorScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Traducir"
-                    onPress={handleProcess}
+                    onPress={() => handleProcess()}
                     disabled={!canTranslate}
                     style={({ pressed }) => [
                       styles.primaryButton,
@@ -358,17 +376,17 @@ export default function TranslatorScreen() {
             </View>
           ) : null}
 
-          {isProcessing ? <ProcessingBubble elapsedSeconds={elapsed} /> : null}
+          {isProcessing ? <ProcessingBubble elapsedSeconds={elapsed} mode={processingMode} /> : null}
           {error ? (
             <ErrorBubble
               message={error.message}
               requestId={error.requestId}
-              onRetry={selectedFile && !isProcessing ? handleProcess : undefined}
+              onRetry={selectedFile && !isProcessing ? () => handleProcess(lastTranscriptionOverride) : undefined}
             />
           ) : null}
           {result ? (
             <View style={styles.resultSection}>
-              <ResultCard result={result} />
+              <ResultCard result={result} onCorrectTranscription={handleProcess} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Traducir otro audio"

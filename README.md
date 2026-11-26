@@ -346,7 +346,10 @@ Detalle: `Docs/END_TO_END_TEST_REPORT.md` y `Docs/deploy_evidence/`.
 - El checkpoint 10k no está versionado.
 - No hay despliegue público, monitoreo, autenticación ni CI/CD.
 - La inferencia es secuencial; no hay cola persistente ni concurrencia segura.
-- No hay grabación de micrófono en la interfaz web (sí selección de archivo).
+- Whisper procesa audios de más de 30 s en modo long-form; el límite de entrada
+  continúa definido por `MAX_AUDIO_SECONDS` (120 s por defecto).
+- La interfaz web permite grabar con micrófono o seleccionar un archivo; la
+  grabación depende del permiso concedido por el navegador o sistema operativo.
 - La reproducción en Expo Go nativo no se revalidó en dispositivo físico.
 - La inferencia GPU dentro de Docker no se revalidó; la imagen backend y el
   proxy Nginx se validaron en CPU.

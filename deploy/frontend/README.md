@@ -7,11 +7,14 @@ proyecto; no es una interfaz de chat ni de mensajería.
 
 ## Funcionalidades
 
-- Drag & drop y selector de audio (WAV, MP3, M4A, OGG, FLAC, WEBM).
+- Grabación desde el micrófono, drag & drop y selector de audio (WAV, MP3, M4A,
+  OGG, FLAC, WEBM).
 - Validación de extensión, MIME, tamaño y duración.
 - Estado del motor mediante `GET /api/v1/status`.
 - Procesamiento real con aviso de primera carga y bloqueo de envíos duplicados.
 - Visualización de transcripción en español y traducción al inglés.
+- Corrección manual de la transcripción: vuelve a traducir y genera un nuevo WAV
+  usando el mismo audio de referencia.
 - Reproductor real del WAV generado y descarga.
 - Duraciones de entrada/salida, tiempos por etapa y similitud ECAPA (no es
   identidad vocal).
@@ -74,7 +77,10 @@ split `test`, licencia CC BY 4.0. Ver `e2e/fixtures/README.md`.
 
 ## Limitaciones
 
-- No hay grabación de micrófono; se selecciona un archivo.
+- La grabación solicita permiso del micrófono únicamente cuando el usuario pulsa
+  **Grabar**. En web requiere `https` o `localhost`: un origen `http://` con una
+  IP LAN no puede solicitar el micrófono. El navegador o el sistema operativo
+  también puede bloquear ese permiso.
 - No hay autenticación ni cuentas.
 - La reproducción nativa de Expo Go no se revalidó en dispositivo físico en esta
   entrega; el navegador sí fue validado.
