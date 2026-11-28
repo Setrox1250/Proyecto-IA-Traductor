@@ -95,11 +95,20 @@ class MarianTranslator:
         self.model.eval()
 
     def translate(self, text: str, max_length: int | None = None, num_beams: int | None = None) -> str:
-        """Traduce una oración de español a inglés."""
+        """Traduce texto de español a inglés, frase por frase.
+
+        MarianMT se entrenó con oraciones sueltas; si recibe varias juntas
+        puede omitir las siguientes, por eso se divide el texto antes de traducir.
+        """
         if not text or not text.strip():
             return ""
-        batch_result = self.translate_batch([text], max_length=max_length, num_beams=num_beams)
-        return batch_result[0] if batch_result else ""
+        import re
+
+        sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
+        if not sentences:
+            return ""
+        translated = self.translate_batch(sentences, max_length=max_length, num_beams=num_beams)
+        return " ".join(t for t in translated if t)
 
     def translate_batch(
         self,
