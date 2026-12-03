@@ -58,7 +58,7 @@ configs/                  Configuración YAML
 data/processed/manifests/ Reserva FLEURS v2 y manifiestos
 deploy/backend/           API FastAPI, Dockerfile y configuración
 deploy/frontend/          App Expo Web funcional y pruebas Playwright
-Docs/                     Documentación, guías y evidencias de despliegue
+Docs/                     Documentación local (no versionada ni publicada)
 models/                   Checkpoints locales (no versionados)
 notebooks/                Notebook maestro e históricos
 outputs/                  Resultados de ejecución (no versionados)
@@ -233,8 +233,8 @@ python -m src.pipeline.demo
 Se conserva como demo local del pipeline. La app web es la interfaz principal de
 esta entrega.
 
-**No hay despliegue público.** El estado exacto está en
-`Docs/DEPLOYMENT_STATUS.md`.
+**No hay despliegue público.** La documentación operativa detallada se mantiene
+localmente y no se publica en el repositorio remoto.
 
 ## 9. Evaluación final FLEURS
 
@@ -322,7 +322,7 @@ Resultado de la validación final:
 - Las pruebas rápidas no descargan modelos pesados; el E2E real usa la GPU y los
   pesos cacheados.
 
-Detalle: `Docs/END_TO_END_TEST_REPORT.md` y `Docs/deploy_evidence/`.
+La evidencia operativa detallada se conserva localmente fuera del repositorio remoto.
 
 ## 12. Notebook maestro
 
@@ -353,7 +353,7 @@ Detalle: `Docs/END_TO_END_TEST_REPORT.md` y `Docs/deploy_evidence/`.
 - La reproducción en Expo Go nativo no se revalidó en dispositivo físico.
 - La inferencia GPU dentro de Docker no se revalidó; la imagen backend y el
   proxy Nginx se validaron en CPU.
-- Detalle: `Docs/DEPLOYMENT_STATUS.md` y `Docs/deploy_evidence/README.md`.
+- El detalle operativo de despliegue se conserva localmente fuera del repositorio remoto.
 
 ## 14. Licencias
 
@@ -367,21 +367,9 @@ Detalle: `Docs/END_TO_END_TEST_REPORT.md` y `Docs/deploy_evidence/`.
 
 La licencia MIT del código **no cubre** los pesos de XTTS-v2 ni los datasets. Ver `THIRD_PARTY_LICENSES.md`.
 
-## 15. Documentación complementaria
+## 15. Documentación y despliegue
 
-- `Docs/INDEX.md` — índice y clasificación documental.
-- `Docs/DEPLOYMENT_IMPLEMENTATION_PLAN.md` — plan y auditoría inicial.
-- `Docs/DEPLOYMENT_GUIDE.md` — instalación, ejecución, Docker y GPU.
-- `Docs/API_DOCUMENTATION.md` — endpoints, contratos y errores.
-- `Docs/END_TO_END_TEST_REPORT.md` — pruebas y resultados reales.
-- `Docs/DEPLOYMENT_STATUS.md` — qué está y qué no está desplegado.
-- `Docs/DEPLOY_HANDOFF.md` — dirección funcional y guía operativa para despliegue.
-- `Docs/DEPLOYMENT_IMPLEMENTATION_REPORT.md` — informe integral.
-- `Docs/deploy_evidence/` — capturas, logs y artefactos reales.
-- `Docs/TECHNICAL_AUDIT.md` — estado técnico consolidado.
-- `Docs/REPORTE_DATASET_B_FINAL.md` — evaluación final FLEURS.
-- `Docs/NMT_CONTROLLED_EXPERIMENT_10K.md` — experimento NMT y decisión de usar base.
-- `Docs/REVISION_INFORME_ACADEMICO_FINAL.md` — revisión del documento académico I–VI.
-- `Docs/GUIA_INFORME_ACADEMICO_I_VII.md` — guía y plantilla para redactar el informe académico I–VII.
-- `Docs/auditoria_limpieza/INFORME_LIMPIEZA_REPOSITORIO.md` — informe de limpieza y consolidación.
+- `deploy/README.md` — construcción y uso de las imágenes Docker de despliegue.
 - `THIRD_PARTY_LICENSES.md` — licencias de terceros.
+- `Docs/` se conserva únicamente en el entorno local y está excluida del
+  repositorio remoto. Incluye evidencias, informes académicos y guías operativas.

@@ -43,6 +43,9 @@ outputs/final_eval/
 test-results/
 playwright-report/
 
+# Documentación local: no se publica en el repositorio remoto.
+/Docs/
+
 # Datos temporales del backend web
 .data/
 deploy/backend/.data/
@@ -62,7 +65,6 @@ secrets/
 # Temporales y editores
 *.tmp
 *.log
-!Docs/deploy_evidence/logs/*.log
 *.bak
 *.orig
 *.rej
